@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexus VPN — Интернет без границ</title>
+<meta name="description" content="VPN с военным шифрованием AES-256, zero-logs политикой и серверами в 60+ странах. Скорость WireGuard, приватность без компромиссов.">
+<meta property="og:title" content="Nexus VPN — Интернет без границ">
+<meta property="og:description" content="Шифрование AES-256, zero-logs, серверы в 60+ странах.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0D12;
+    --panel:#141821;
+    --panel2:#1A1F2B;
+    --ink:#EDEFF3;
+    --muted:#8A93A6;
+    --cyan:#3DDCC4;
+    --indigo:#6C7BFF;
+    --radius:20px;
+    --mx:50%;
+    --my:50%;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Inter',sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.6;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:'Space Grotesk',sans-serif;font-weight:600;line-height:1.1;letter-spacing:-.02em}
+  a{color:inherit;text-decoration:none}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .wrap{width:min(1200px,92vw);margin:0 auto}
+  section{padding:110px 0;position:relative}
+
+  /* ---------- CURSOR ---------- */
+  .cursor-dot{
+    position:fixed;width:10px;height:10px;border-radius:50%;
+    background:var(--cyan);pointer-events:none;z-index:9999;
+    transform:translate(-50%,-50%);
+    transition:width .25s,height .25s,background .25s;
+    mix-blend-mode:screen;
+  }
+  .cursor-dot.big{width:44px;height:44px;background:rgba(61,220,196,.3);mix-blend-mode:normal}
+  .cursor-trail{
+    position:fixed;width:36px;height:36px;border-radius:50%;
+    border:1px solid rgba(61,220,196,.4);pointer-events:none;z-index:9998;
+    transform:translate(-50%,-50%);transition:opacity .4s;
+  }
+  .glow{
+    position:fixed;width:500px;height:500px;border-radius:50%;
+    pointer-events:none;z-index:0;
+    background:radial-gradient(circle,rgba(61,220,196,.1) 0%,transparent 62%);
+    transform:translate(-50%,-50%);will-change:left,top;
+  }
+
+  /* ---------- HEADER ---------- */
+  header{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    padding:20px 0;transition:background .4s,box-shadow .4s,padding .4s,backdrop-filter .4s;
+  }
+  header.scrolled{
+    background:rgba(11,13,18,.75);
+    backdrop-filter:blur(16px);
+    box-shadow:0 1px 0 rgba(255,255,255,.06);
+    padding:12px 0;
+  }
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:20px}
+  .logo{
+    font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;
+    letter-spacing:-.02em;display:flex;align-items:center;gap:8px;
+  }
+  .logo .mark{
+    width:26px;height:26px;border-radius:8px;
+    background:linear-gradient(135deg,var(--cyan),var(--indigo));
+    display:grid;place-items:center;font-size:13px;color:#0B0D12;font-weight:700;
+  }
+  .nav ul{display:flex;gap:32px;list-style:none;font-size:14px}
+  .nav ul a{color:var(--muted);transition:color .3s;position:relative}
+  .nav ul a:hover{color:var(--ink)}
+  .nav ul a::after{
+    content:'';position:absolute;left:0;bottom:-4px;height:1px;width:0;
+    background:var(--cyan);transition:width .35s cubic-bezier(.2,.8,.2,1);
+  }
+  .nav ul a:hover::after{width:100%}
+  .nav-right{display:flex;align-items:center;gap:14px}
+
+  /* ---------- BUTTONS ---------- */
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:13px 26px;border-radius:100px;
+    background:linear-gradient(135deg,var(--cyan),#2bc4b0);
+    color:#0B0D12;font-size:14px;font-weight:600;
+    border:none;cursor:pointer;
+    transition:box-shadow .35s,transform .2s;
+    will-change:transform;
+  }
+  .btn:hover{box-shadow:0 0 40px -8px rgba(61,220,196,.6)}
+  .btn.ghost{
+    background:transparent;color:var(--ink);
+    border:1px solid rgba(255,255,255,.16);
+  }
+  .btn.ghost:hover{background:rgba(255,255,255,.06);box-shadow:none}
+  .btn.small{padding:10px 20px;font-size:13px}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    min-height:100vh;display:flex;align-items:center;
+    padding-top:140px;perspective:1400px;overflow:hidden;
+  }
+  .hero::before{
+    content:'';position:absolute;inset:0;
+    background:
+      radial-gradient(600px circle at 70% 30%, rgba(108,123,255,.12), transparent 60%),
+      radial-gradient(500px circle at 20% 70%, rgba(61,220,196,.08), transparent 60%);
+    pointer-events:none;
+  }
+  .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:50px;align-items:center;position:relative}
+  .hero h1{
+    font-size:clamp(40px,5.6vw,76px);
+    letter-spacing:-.03em;
+    transition:filter .3s;
+  }
+  .hero h1 .grad{
+    background:linear-gradient(120deg,var(--cyan) 0%,var(--indigo) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero p.sub{
+    margin:26px 0 36px;max-width:460px;
+    color:var(--muted);font-weight:300;font-size:17px;
+  }
+  .hero-actions{display:flex;gap:14px;flex-wrap:wrap}
+  .hero-badge{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:6px 14px;border-radius:100px;
+    background:rgba(61,220,196,.08);border:1px solid rgba(61,220,196,.2);
+    font-size:12px;color:var(--cyan);margin-bottom:22px;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .hero-badge .live{width:6px;height:6px;border-radius:50%;background:var(--cyan);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(61,220,196,.6)}50%{opacity:.6;box-shadow:0 0 0 6px rgba(61,220,196,0)}}
+
+  /* ---------- 3D GLOBE ---------- */
+  .globe-wrap{
+    position:relative;width:100%;aspect-ratio:1/1;
+    transform-style:preserve-3d;will-change:transform;
+  }
+  .globe{
+    position:absolute;inset:0;border-radius:50%;
+    background:
+      radial-gradient(circle at 35% 30%, rgba(61,220,196,.15), transparent 50%),
+      radial-gradient(circle at 70% 70%, rgba(108,123,255,.15), transparent 50%),
+      radial-gradient(circle at 50% 50%, #141821 0%, #0B0D12 70%);
+    box-shadow:
+      inset -40px -40px 100px rgba(0,0,0,.6),
+      inset 20px 20px 60px rgba(108,123,255,.08),
+      0 0 100px -20px rgba(61,220,196,.2);
+    overflow:hidden;
+  }
+  .globe::before{
+    content:'';position:absolute;inset:0;border-radius:50%;
+    background-image:
+      repeating-linear-gradient(0deg,transparent,transparent 29px,rgba(61,220,196,.07) 30px),
+      repeating-linear-gradient(90deg,transparent,transparent 29px,rgba(61,220,196,.07) 30px);
+    mask-image:radial-gradient(circle,black 55%,transparent 75%);
+    -webkit-mask-image:radial-gradient(circle,black 55%,transparent 75%);
+  }
+  .globe .ring{
+    position:absolute;border-radius:50%;border:1px solid rgba(61,220,196,.12);
+    top:50%;left:50%;transform:translate(-50%,-50%);
+  }
+  .globe .ring.r1{width:80%;height:80%}
+  .globe .ring.r2{width:110%;height:110%}
+  .globe .srv{
+    position:absolute;width:7px;height:7px;border-radius:50%;
+    background:var(--cyan);box-shadow:0 0 12px rgba(61,220,196,.9);
+    animation:pulse 3s infinite;
+  }
+  .globe .srv:nth-child(odd){background:var(--indigo);box-shadow:0 0 12px rgba(108,123,255,.9);animation-delay:1.2s}
+  .globe .srv::after{
+    content:'';position:absolute;inset:-4px;border-radius:50%;
+    border:1px solid currentColor;opacity:.3;animation:ripple 3s infinite;
+  }
+  @keyframes ripple{0%{transform:scale(1);opacity:.5}100%{transform:scale(3);opacity:0}}
+  .app-mockup{
+    position:absolute;right:-6%;bottom:-6%;width:52%;
+    background:rgba(20,24,33,.85);backdrop-filter:blur(20px);
+    border:1px solid rgba(255,255,255,.08);border-radius:18px;
+    padding:18px;box-shadow:0 40px 80px -30px rgba(0,0,0,.8);
+    transform:translateZ(80px);will-change:transform;
+  }
+  .app-mockup .row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .app-mockup .status{
+    font-family:'JetBrains Mono',monospace;font-size:11px;
+    color:var(--cyan);display:flex;align-items:center;gap:6px;
+  }
+  .app-mockup .status .d{width:6px;height:6px;border-radius:50%;background:var(--cyan);animation:pulse 2s infinite}
+  .app-mockup .title{font-size:13px;font-weight:600}
+  .app-mockup .loc{
+    font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);
+    padding:8px 12px;background:rgba(255,255,255,.04);border-radius:8px;
+    display:flex;justify-content:space-between;margin-bottom:10px;
+  }
+  .app-mockup .bar{height:4px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:10px}
+  .app-mockup .bar span{display:block;height:100%;width:72%;background:linear-gradient(90deg,var(--cyan),var(--indigo));border-radius:4px;animation:load 3s ease-in-out infinite}
+  @keyframes load{0%,100%{width:72%}50%{width:88%}}
+
+  /* ---------- SECTION HEADINGS ---------- */
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--cyan);margin-bottom:16px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .eyebrow::before{content:'';width:24px;height:1px;background:var(--cyan);opacity:.5}
+  h2.title{font-size:clamp(30px,4vw,50px);max-width:680px;letter-spacing:-.03em}
+  .spotlight-text{position:relative;display:inline-block}
+  .spotlight-text .base{color:var(--ink)}
+  .spotlight-text .glow-layer{
+    position:absolute;inset:0;
+    background:linear-gradient(120deg,var(--cyan),var(--indigo));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    mask-image:radial-gradient(circle at var(--mx) var(--my),black 0%,transparent 42%);
+    -webkit-mask-image:radial-gradient(circle at var(--mx) var(--my),black 0%,transparent 42%);
+    pointer-events:none;
+  }
+  .reveal{opacity:0;transform:translateY(44px) rotateX(6deg);transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1)}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- STATS ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:60px}
+  .stat{
+    background:var(--panel);border:1px solid rgba(255,255,255,.05);
+    border-radius:var(--radius);padding:30px 26px;
+    transition:border-color .3s,transform .3s;
+  }
+  .stat:hover{border-color:rgba(61,220,196,.3);transform:translateY(-4px)}
+  .stat .val{
+    font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:700;
+    letter-spacing:-.02em;color:var(--ink);transition:color .3s;
+  }
+  .stat:hover .val{color:var(--cyan)}
+  .stat .val small{font-size:18px;color:var(--cyan);margin-left:2px}
+  .stat .lbl{font-size:13px;color:var(--muted);margin-top:6px}
+
+  /* ---------- FEATURES ---------- */
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:56px;perspective:1200px}
+  .card{
+    background:var(--panel);border:1px solid rgba(255,255,255,.05);
+    border-radius:var(--radius);padding:32px 28px;
+    position:relative;overflow:hidden;
+    transform-style:preserve-3d;will-change:transform;
+    transition:border-color .4s,box-shadow .4s;
+  }
+  .card::before{
+    content:'';position:absolute;inset:0;border-radius:inherit;
+    background:radial-gradient(400px circle at var(--mx) var(--my),rgba(61,220,196,.1),transparent 60%);
+    opacity:0;transition:opacity .4s;pointer-events:none;
+  }
+  .card:hover::before{opacity:1}
+  .card:hover{border-color:rgba(61,220,196,.25);box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+  .card .ico{
+    width:44px;height:44px;border-radius:12px;
+    background:linear-gradient(135deg,rgba(61,220,196,.15),rgba(108,123,255,.15));
+    display:grid;place-items:center;margin-bottom:20px;
+    transform:translateZ(30px);
+  }
+  .card h3{font-size:19px;margin-bottom:8px}
+  .card p{font-size:14px;color:var(--muted);font-weight:300}
+
+  /* ---------- PROTOCOL CAROUSEL ---------- */
+  .carousel-section{overflow:hidden}
+  .carousel-stage{
+    position:relative;height:380px;margin-top:60px;
+    perspective:1200px;transform-style:preserve-3d;
+  }
+  .carousel{
+    position:absolute;left:50%;top:50%;
+    transform-style:preserve-3d;
+    transform:translate(-50%,-50%);
+    transition:transform .1s linear;
+  }
+  .proto{
+    position:absolute;left:50%;top:50%;
+    width:240px;margin-left:-120px;margin-top:-120px;
+    background:var(--panel);border:1px solid rgba(255,255,255,.08);
+    border-radius:16px;padding:24px;text-align:center;
+    backface-visibility:hidden;
+    transition:border-color .3s,background .3s;
+  }
+  .proto:hover{border-color:var(--cyan);background:var(--panel2)}
+  .proto .pname{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:600;margin-bottom:6px}
+  .proto .ptag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--cyan);letter-spacing:.06em}
+  .proto .pdesc{font-size:12px;color:var(--muted);margin-top:10px}
+
+  /* ---------- MAP ---------- */
+  .map-wrap{
+    margin-top:56px;background:var(--panel);border:1px solid rgba(255,255,255,.05);
+    border-radius:24px;padding:30px;position:relative;overflow:hidden;
+    perspective:1000px;
+  }
+  .map-3d{transform-style:preserve-3d;will-change:transform}
+  .map-svg{width:100%;height:auto;display:block;opacity:.9}
+  .map-dot{
+    fill:var(--cyan);cursor:pointer;transition:fill .3s;
+    animation:pulse 3s infinite;
+  }
+  .map-dot:hover{fill:var(--indigo)}
+  .map-tooltip{
+    position:absolute;background:var(--panel2);border:1px solid rgba(61,220,196,.3);
+    border-radius:10px;padding:10px 14px;font-size:12px;
+    pointer-events:none;opacity:0;transition:opacity .25s;
+    box-shadow:0 20px 40px -10px rgba(0,0,0,.7);z-index:10;white-space:nowrap;
+  }
+  .map-tooltip.show{opacity:1}
+  .map-tooltip .city{font-weight:600;font-size:13px;margin-bottom:2px}
+  .map-tooltip .meta{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--cyan)}
+  .map-filters{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+  .filter{
+    padding:8px 16px;border-radius:100px;font-size:13px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+    color:var(--muted);cursor:pointer;transition:.3s;
+  }
+  .filter.active,.filter:hover{background:rgba(61,220,196,.1);border-color:rgba(61,220,196,.4);color:var(--cyan)}
+
+  /* ---------- SPEEDOMETER ---------- */
+  .speed-wrap{
+    display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;margin-top:56px;
+  }
+  .gauge-box{position:relative;aspect-ratio:1.4/1;perspective:800px}
+  .gauge{width:100%;height:100%;transform-style:preserve-3d;transition:transform .2s ease-out}
+  .gauge svg{width:100%;height:100%;overflow:visible}
+  .gauge .track{fill:none;stroke:rgba(255,255,255,.06);stroke-width:14;stroke-linecap:round}
+  .gauge .fill{fill:none;stroke:url(#gaugeGrad);stroke-width:14;stroke-linecap:round;stroke-dasharray:0 1000;transition:stroke-dasharray 2s cubic-bezier(.16,1,.3,1)}
+  .gauge .needle{
+    transform-origin:100px 100px;
+    transition:transform 2s cubic-bezier(.16,1,.3,1);
+  }
+  .gauge .needle-line{stroke:var(--cyan);stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(61,220,196,.8))}
+  .gauge .needle-hub{fill:var(--cyan)}
+  .gauge .val-text{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;fill:var(--ink);text-anchor:middle}
+  .gauge .unit{font-family:'JetBrains Mono',monospace;font-size:11px;fill:var(--muted);text-anchor:middle}
+  .speed-info h3{font-size:26px;margin-bottom:16px}
+  .speed-info p{color:var(--muted);font-weight:300;margin-bottom:20px}
+  .test-list{display:grid;gap:12px}
+  .test-item{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:14px 18px;background:var(--panel);border-radius:12px;
+    border:1px solid rgba(255,255,255,.05);font-size:14px;
+  }
+  .test-item .src{color:var(--muted)}
+  .test-item .res{font-family:'JetBrains Mono',monospace;color:var(--cyan);font-weight:500}
+
+  /* ---------- STEPS ---------- */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:56px;perspective:1000px}
+  .step{
+    background:var(--panel);border:1px solid rgba(255,255,255,.05);
+    border-radius:var(--radius);padding:36px 28px;position:relative;
+    transition:transform .4s cubic-bezier(.16,1,.3,1),border-color .3s,box-shadow .4s;
+    will-change:transform;
+  }
+  .step:hover{transform:translateY(-10px);border-color:rgba(61,220,196,.3);box-shadow:0 30px 60px -30px rgba(61,220,196,.3)}
+  .step .n{
+    font-family:'JetBrains Mono',monospace;font-size:13px;
+    color:var(--cyan);margin-bottom:16px;display:block;
+  }
+  .step h3{font-size:20px;margin-bottom:10px}
+  .step p{font-size:14px;color:var(--muted);font-weight:300}
+  .step .viz{
+    margin-top:24px;height:60px;border-radius:12px;
+    background:linear-gradient(135deg,rgba(61,220,196,.08),rgba(108,123,255,.08));
+    display:grid;place-items:center;font-family:'JetBrains Mono',monospace;
+    font-size:12px;color:var(--cyan);overflow:hidden;position:relative;
+  }
+  .step .viz::after{
+    content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;
+    background:linear-gradient(90deg,transparent,rgba(61,220,196,.2),transparent);
+    animation:shimmer 3s infinite;
+  }
+  @keyframes shimmer{0%{left:-100%}100%{left:100%}}
+
+  /* ---------- PRICING ---------- */
+  .pricing-toggle{
+    display:flex;align-items:center;justify-content:center;gap:16px;
+    margin:40px 0 50px;font-size:14px;
+  }
+  .toggle{
+    width:56px;height:30px;border-radius:100px;
+    background:var(--panel2);border:1px solid rgba(255,255,255,.1);
+    position:relative;cursor:pointer;transition:background .3s;
+  }
+  .toggle::after{
+    content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;
+    border-radius:50%;background:var(--cyan);transition:transform .35s cubic-bezier(.2,.8,.2,1);
+  }
+  .toggle.year::after{transform:translateX(26px)}
+  .pricing-toggle .opt{color:var(--muted);transition:color .3s}
+  .pricing-toggle .opt.active{color:var(--ink);font-weight:600}
+  .save-badge{
+    font-family:'JetBrains Mono',monospace;font-size:11px;
+    background:rgba(61,220,196,.12);color:var(--cyan);
+    padding:3px 9px;border-radius:100px;border:1px solid rgba(61,220,196,.25);
+  }
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;perspective:1200px}
+  .plan{
+    background:var(--panel);border:1px solid rgba(255,255,255,.06);
+    border-radius:24px;padding:36px 30px;position:relative;
+    transform-style:preserve-3d;will-change:transform;
+    transition:border-color .4s,box-shadow .4s;overflow:hidden;
+  }
+  .plan::before{
+    content:'';position:absolute;inset:0;border-radius:inherit;
+    background:radial-gradient(400px circle at var(--mx) var(--my),rgba(61,220,196,.08),transparent 60%);
+    opacity:0;transition:opacity .4s;pointer-events:none;
+  }
+  .plan:hover::before{opacity:1}
+  .plan:hover{border-color:rgba(61,220,196,.3);box-shadow:0 40px 80px -40px rgba(0,0,0,.8)}
+  .plan.featured{
+    border-color:rgba(61,220,196,.4);
+    background:linear-gradient(180deg,rgba(61,220,196,.06),var(--panel));
+  }
+  .plan .badge{
+    position:absolute;top:18px;right:18px;
+    font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.08em;
+    background:var(--cyan);color:#0B0D12;padding:4px 10px;border-radius:100px;font-weight:600;
+  }
+  .plan .pname{font-size:20px;margin-bottom:6px}
+  .plan .pdesc{font-size:13px;color:var(--muted);margin-bottom:24px;min-height:38px}
+  .plan .price{
+    font-family:'Space Grotesk',sans-serif;font-size:44px;font-weight:700;
+    letter-spacing:-.03em;transition:opacity .25s;
+  }
+  .plan .price small{font-size:16px;color:var(--muted);font-weight:400}
+  .plan .per{font-size:13px;color:var(--muted);margin-bottom:26px}
+  .plan ul{list-style:none;display:grid;gap:12px;margin-bottom:28px}
+  .plan li{font-size:14px;color:var(--muted);display:flex;align-items:flex-start;gap:10px}
+  .plan li::before{
+    content:'✓';color:var(--cyan);font-weight:700;flex-shrink:0;
+    width:18px;height:18px;border-radius:50%;
+    background:rgba(61,220,196,.12);display:grid;place-items:center;font-size:11px;
+  }
+  .plan .btn{width:100%;justify-content:center}
+  .plan .btn.ghost{border-color:rgba(255,255,255,.15)}
+
+  /* ---------- TRUST ---------- */
+  .trust-logos{display:grid;grid-template-columns:repeat(5,1fr);gap:30px;margin-top:50px;align-items:center}
+  .trust-logo{
+    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:16px;
+    color:rgba(255,255,255,.25);text-align:center;letter-spacing:.02em;
+    transition:color .4s,transform .4s;cursor:pointer;
+  }
+  .trust-logo:hover{color:var(--cyan);transform:scale(1.08)}
+
+  /* ---------- REVIEWS 3D STACK ---------- */
+  .reviews-stack{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:56px;perspective:1400px}
+  .review{
+    background:var(--panel);border:1px solid rgba(255,255,255,.06);
+    border-radius:var(--radius);padding:32px;
+    transform-style:preserve-3d;transition:transform .5s cubic-bezier(.16,1,.3,1);
+    will-change:transform;
+  }
+  .reviews-stack .review:nth-child(1){transform:rotateY(8deg) translateZ(-20px)}
+  .reviews-stack .review:nth-child(2){transform:translateZ(20px)}
+  .reviews-stack .review:nth-child(3){transform:rotateY(-8deg) translateZ(-20px)}
+  .reviews-stack .review:hover{transform:rotateY(0) translateZ(40px)!important;border-color:rgba(61,220,196,.3)}
+  .review .stars{color:var(--cyan);letter-spacing:3px;margin-bottom:14px;font-size:13px}
+  .review p{font-size:14px;font-weight:300;color:#c5cbd6;margin-bottom:20px;line-height:1.7}
+  .review .who{font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+
+  /* ---------- FAQ ---------- */
+  .faq{margin-top:50px;max-width:820px}
+  .q{border-bottom:1px solid rgba(255,255,255,.08)}
+  .q button{
+    width:100%;background:none;border:none;text-align:left;
+    padding:24px 0;font-family:'Inter';font-size:16px;font-weight:500;
+    display:flex;justify-content:space-between;align-items:center;cursor:pointer;color:var(--ink);
+  }
+  .q .plus{font-size:22px;color:var(--cyan);transition:transform .35s;font-weight:300}
+  .q.open .plus{transform:rotate(45deg)}
+  .q .a{max-height:0;overflow:hidden;transition:max-height .45s cubic-bezier(.16,1,.3,1)}
+  .q .a p{padding-bottom:24px;color:var(--muted);font-weight:300;font-size:14px;max-width:640px;line-height:1.7}
+
+  /* ---------- CTA ---------- */
+  .cta-section{position:relative;overflow:hidden;border-radius:32px;margin:60px 0}
+  .cta-canvas{position:absolute;inset:0;z-index:0}
+  .cta-content{
+    position:relative;z-index:1;padding:90px 60px;text-align:center;
+    background:radial-gradient(ellipse at center,rgba(11,13,18,.6),rgba(11,13,18,.95));
+  }
+  .cta-content h2{font-size:clamp(32px,4.4vw,54px);margin-bottom:18px}
+  .cta-content p{color:var(--muted);max-width:500px;margin:0 auto 36px;font-weight:300}
+  .cta-content .btn{font-size:15px;padding:16px 36px}
+
+  /* ---------- FOOTER ---------- */
+  footer{padding:70px 0 40px;border-top:1px solid rgba(255,255,255,.06)}
+  .foot-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;margin-bottom:50px}
+  .foot-brand p{color:var(--muted);font-size:13px;margin-top:14px;max-width:280px;font-weight:300}
+  .foot-col h4{font-size:13px;font-family:'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);margin-bottom:16px;font-weight:500}
+  .foot-col a{display:block;font-size:14px;color:var(--muted);padding:5px 0;transition:color .3s}
+  .foot-col a:hover{color:var(--ink)}
+  .foot-bottom{
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;
+    padding-top:30px;border-top:1px solid rgba(255,255,255,.06);
+    font-size:12px;color:var(--muted);
+  }
+  .foot-bottom .mono{font-size:11px}
+
+  /* ---------- RESPONSIVE ---------- */
+  @media(max-width:960px){
+    .hero-grid{grid-template-columns:1fr;gap:60px}
+    .globe-wrap{max-width:400px;margin:0 auto}
+    .features,.stats,.steps,.plans,.reviews-stack,.trust-logos{grid-template-columns:1fr 1fr}
+    .speed-wrap{grid-template-columns:1fr;gap:40px}
+    .nav ul{display:none}
+    .foot-grid{grid-template-columns:1fr 1fr}
+    .cursor-dot,.cursor-trail,.glow{display:none}
+    .cta-content{padding:60px 30px}
+  }
+  @media(max-width:600px){
+    .features,.stats,.steps,.plans,.reviews-stack,.trust-logos{grid-template-columns:1fr}
+    .foot-grid{grid-template-columns:1fr}
+    .app-mockup{display:none}
+    section{padding:80px 0}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    .reveal{opacity:1;transform:none}
+    .cursor-dot,.cursor-trail,.glow{display:none}
+    .reviews-stack .review{transform:none!important}
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-trail" id="cursorTrail"></div>
+<div class="glow" id="glow"></div>
+
+<header id="header">
+  <div class="wrap nav">
+    <div class="logo"><span class="mark">N</span>Nexus<span style="color:var(--cyan)">.</span></div>
+    <ul>
+      <li><a href="#features">Возможности</a></li>
+      <li><a href="#servers">Серверы</a></li>
+      <li><a href="#speed">Скорость</a></li>
+      <li><a href="#pricing">Тарифы</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <div class="nav-right">
+      <a href="#pricing" class="btn ghost small magnetic">Войти</a>
+      <a href="#pricing" class="btn small magnetic">Скачать</a>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="wrap hero-grid">
+    <div class="reveal">
+      <div class="hero-badge"><span class="live"></span> 4 200+ серверов онлайн</div>
+      <h1 id="heroTitle">Интернет без границ.<br><span class="grad">Приватность без компромиссов.</span></h1>
+      <p class="sub">Военное шифрование AES-256, zero-logs политика с независимым аудитом и скорость WireGuard. Твой трафик — только твоё дело.</p>
+      <div class="hero-actions">
+        <a href="#pricing" class="btn magnetic">Скачать приложение</a>
+        <a href="#pricing" class="btn ghost magnetic">Попробовать бесплатно</a>
+      </div>
+    </div>
+    <div class="globe-wrap reveal" id="globeWrap">
+      <div class="globe" id="globe">
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+        <span class="srv" style="top:22%;left:30%"></span>
+        <span class="srv" style="top:35%;left:62%"></span>
+        <span class="srv" style="top:58%;left:24%"></span>
+        <span class="srv" style="top:48%;left:72%"></span>
+        <span class="srv" style="top:70%;left:45%"></span>
+        <span class="srv" style="top:28%;left:48%"></span>
+        <span class="srv" style="top:64%;left:68%"></span>
+      </div>
+      <div class="app-mockup" id="appMockup">
+        <div class="row">
+          <span class="title">Nexus VPN</span>
+          <span class="status"><span class="d"></span>Защищено</span>
+        </div>
+        <div class="loc"><span>🇩🇪 Frankfurt</span><span class="mono">12 ms</span></div>
+        <div class="loc"><span>🇺🇸 New York</span><span class="mono">84 ms</span></div>
+        <div class="loc"><span>🇯🇵 Tokyo</span><span class="mono">142 ms</span></div>
+        <div class="bar"><span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat reveal">
+        <div class="val" data-count="4200">0</div>
+        <div class="lbl">серверов в 60+ странах</div>
+      </div>
+      <div class="stat reveal">
+        <div class="val" data-count="12">0<small>M</small></div>
+        <div class="lbl">активных пользователей</div>
+      </div>
+      <div class="stat reveal">
+        <div class="val" data-count="99.9">0<small>%</small></div>
+        <div class="lbl">uptime за последний год</div>
+      </div>
+      <div class="stat reveal">
+        <div class="val" data-count="940">0<small>Mbps</small></div>
+        <div class="lbl">средняя скорость</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">Возможности</div>
+      <h2 class="title spotlight-text" id="spotTitle">
+        <span class="base">Защита на каждом уровне</span>
+        <span class="glow-layer">Защита на каждом уровне</span>
+      </h2>
+    </div>
+    <div class="features">
+      <div class="card reveal">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3DDCC4" stroke-width="1.6"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <h3>Шифрование AES-256</h3>
+        <p>Стандарт, которому доверяют банки и правительства. Твой трафик не прочитать.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6C7BFF" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3>Zero-logs с аудитом</h3>
+        <p>Мы не храним логи. Политика подтверждена независимым аудитом.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3DDCC4" stroke-width="1.6"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/></svg></div>
+        <h3>Kill Switch</h3>
+        <p>При обрыве соединения трафик блокируется. IP не утечёт.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6C7BFF" stroke-width="1.6"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+        <h3>Split Tunneling</h3>
+        <p>Выбирай, какие приложения идут через VPN, а какие напрямую.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3DDCC4" stroke-width="1.6"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="4"/></svg></div>
+        <h3>Защита от утечек</h3>
+        <p>DNS, IPv6 и WebRTC-утечки заблокированы на уровне клиента.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6C7BFF" stroke-width="1.6"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg></div>
+        <h3>WireGuard + P2P</h3>
+        <p>Современный протокол для скорости и стриминга без ограничений.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROTOCOL CAROUSEL -->
+<section class="carousel-section">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">Протоколы</div>
+      <h2 class="title">Выбери свой уровень скорости</h2>
+    </div>
+    <div class="carousel-stage" id="carouselStage">
+      <div class="carousel" id="carousel">
+        <div class="proto"><div class="pname">WireGuard</div><div class="ptag">БЫСТРЫЙ</div><div class="pdesc">Максимальная скорость, минимум кода</div></div>
+        <div class="proto"><div class="pname">OpenVPN</div><div class="ptag">НАДЁЖНЫЙ</div><div class="pdesc">Проверенный временем стандарт</div></div>
+        <div class="proto"><div class="pname">IKEv2</div><div class="ptag">МОБИЛЬНЫЙ</div><div class="pdesc">Стабилен при смене сети</div></div>
+        <div class="proto"><div class="pname">Shadowsocks</div><div class="ptag">СКРЫТЫЙ</div><div class="pdesc">Обход блокировок в строгих сетях</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MAP -->
+<section id="servers">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">Серверы</div>
+      <h2 class="title">Глобальная сеть</h2>
+    </div>
+    <div class="map-filters reveal">
+      <button class="filter active">Все</button>
+      <button class="filter">Европа</button>
+      <button class="filter">Азия</button>
+      <button class="filter">Америка</button>
+    </div>
+    <div class="map-wrap reveal" id="mapWrap">
+      <div class="map-3d" id="map3d">
+        <svg class="map-svg" viewBox="0 0 800 400" id="mapSvg">
+          <defs>
+            <pattern id="dots" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1" fill="rgba(255,255,255,.04)"/>
+            </pattern>
+          </defs>
+          <rect width="800" height="400" fill="url(#dots)"/>
+          <path d="M120 120 Q140 90 180 95 Q220 80 250 100 Q280 120 270 160 Q260 200 220 210 Q180 220 150 200 Q120 180 120 120Z" fill="rgba(61,220,196,.06)" stroke="rgba(61,220,196,.15)" stroke-width="1"/>
+          <path d="M200 220 Q230 210 260 230 Q280 260 260 300 Q230 330 200 310 Q180 280 200 220Z" fill="rgba(61,220,196,.06)" stroke="rgba(61,220,196,.15)" stroke-width="1"/>
+          <path d="M350 100 Q400 80 450 95 Q500 110 510 150 Q500 190 460 200 Q410 210 380 190 Q350 160 350 100Z" fill="rgba(108,123,255,.06)" stroke="rgba(108,123,255,.15)" stroke-width="1"/>
+          <path d="M380 210 Q430 200 470 230 Q490 270 460 310 Q420 340 380 320 Q360 280 380 210Z" fill="rgba(108,123,255,.06)" stroke="rgba(108,123,255,.15)" stroke-width="1"/>
+          <path d="M540 100 Q600 80 650 100 Q700 120 700 170 Q690 220 640 230 Q590 230 560 200 Q540 160 540 100Z" fill="rgba(61,220,196,.06)" stroke="rgba(61,220,196,.15)" stroke-width="1"/>
+          <path d="M580 280 Q620 270 660 290 Q680 320 650 340 Q610 350 580 330 Q560 300 580 280Z" fill="rgba(61,220,196,.06)" stroke="rgba(61,220,196,.15)" stroke-width="1"/>
+          <circle class="map-dot" cx="180" cy="130" r="4" data-city="London" data-ping="8 ms" data-load="32%"/>
+          <circle class="map-dot" cx="220" cy="150" r="4" data-city="Frankfurt" data-ping="12 ms" data-load="28%"/>
+          <circle class="map-dot" cx="260" cy="140" r="4" data-city="Warsaw" data-ping="24 ms" data-load="41%"/>
+          <circle class="map-dot" cx="230" cy="270" r="4" data-city="Lagos" data-ping="88 ms" data-load="52%"/>
+          <circle class="map-dot" cx="420" cy="130" r="4" data-city="Moscow" data-ping="38 ms" data-load="35%"/>
+          <circle class="map-dot" cx="460" cy="150" r="4" data-city="Dubai" data-ping="72 ms" data-load="44%"/>
+          <circle class="map-dot" cx="410" cy="280" r="4" data-city="Johannesburg" data-ping="112 ms" data-load="48%"/>
+          <circle class="map-dot" cx="620" cy="150" r="4" data-city="Tokyo" data-ping="142 ms" data-load="39%"/>
+          <circle class="map-dot" cx="660" cy="130" r="4" data-city="Seoul" data-ping="138 ms" data-load="42%"/>
+          <circle class="map-dot" cx="610" cy="320" r="4" data-city="Sydney" data-ping="168 ms" data-load="31%"/>
+        </svg>
+        <div class="map-tooltip" id="mapTooltip"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SPEED -->
+<section id="speed">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">Скорость</div>
+      <h2 class="title">Быстрее, чем твой провайдер</h2>
+    </div>
+    <div class="speed-wrap">
+      <div class="gauge-box reveal" id="gaugeBox">
+        <div class="gauge" id="gauge">
+          <svg viewBox="0 0 200 130">
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#3DDCC4"/>
+                <stop offset="100%" stop-color="#6C7BFF"/>
+              </linearGradient>
+            </defs>
+            <path class="track" d="M20 110 A80 80 0 0 1 180 110"/>
+            <path class="fill" id="gaugeFill" d="M20 110 A80 80 0 0 1 180 110"/>
+            <g class="needle" id="needle" transform="rotate(-90 100 110)">
+              <line class="needle-line" x1="100" y1="110" x2="100" y2="45"/>
+              <circle class="needle-hub" cx="100" cy="110" r="5"/>
+            </g>
+            <text class="val-text" x="100" y="92">940</text>
+            <text class="unit" x="100" y="110">Mbps</text>
+          </svg>
+        </div>
+      </div>
+      <div class="speed-info reveal">
+        <h3>WireGuard в среднем на 40% быстрее OpenVPN</h3>
+        <p>Независимые тесты подтверждают: Nexus держит скорость даже на дальних серверах.</p>
+        <div class="test-list">
+          <div class="test-item"><span class="src">Ookla Speedtest</span><span class="res">940 Mbps</span></div>
+          <div class="test-item"><span class="src">WireGuard vs OpenVPN</span><span class="res">+42%</span></div>
+          <div class="test-item"><span class="src">Средний пинг (EU)</span><span class="res">12 ms</span></div>
+          <div class="test-item"><span class="src">Потеря пакетов</span><span class="res">0.02%</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STEPS -->
+<section>
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">Как работает</div>
+      <h2 class="title">Три шага до приватности</h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal">
+        <span class="n">01 / download</span>
+        <h3>Скачай приложение</h3>
+        <p>iOS, Android, Windows, macOS, Linux. Один аккаунт — все устройства.</p>
+        <div class="viz">⬇ nexus.app/download</div>
+      </div>
+      <div class="step reveal">
+        <span class="n">02 / select</span>
+        <h3>Выбери сервер</h3>
+        <p>4 200+ серверов в 60 странах. Автовыбор по скорости и нагрузке.</p>
+        <div class="viz">🌐 60 countries · 4200 servers</div>
+      </div>
+      <div class="step reveal">
+        <span class="n">03 / connect</span>
+        <h3>Подключись</h3>
+        <p>Одно нажатие — и трафик зашифрован. Соединение за 2 секунды.</p>
+        <div class="viz">✓ connected · AES-256 · 12 ms</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="wrap">
+    <div class="reveal" style="text-align:center">
+      <div class="eyebrow" style="justify-content:center">Тарифы</div>
+      <h2 class="title" style="margin:0 auto">Выбери свой план</h2>
+    </div>
+    <div class="pricing-toggle reveal">
+      <span class="opt active" id="optMonth">Месяц</span>
+      <div class="toggle" id="toggle"></div>
+      <span class="opt" id="optYear">Год</span>
+      <span class="save-badge">−60%</span>
+    </div>
+    <div class="plans">
+      <div class="plan reveal">
+        <div class="pname">Free</div>
+        <div class="pdesc">Попробовать и убедиться</div>
+        <div class="price" data-month="0" data-year="0">0 <small>₽</small></div>
+        <div class="per">навсегда</div>
+        <ul>
+          <li>1 устройство</li>
+          <li>3 локации</li>
+          <li>2 ГБ трафика в месяц</li>
+          <li>Скорость до 50 Mbps</li>
+        </ul>
+        <button class="btn ghost">Начать бесплатно</button>
+      </div>
+      <div class="plan featured reveal">
+        <div class="badge">ПОПУЛЯРНЫЙ</div>
+        <div class="pname">Pro</div>
+        <div class="pdesc">Для повседневной защиты</div>
+        <div class="price" data-month="690" data-year="276">690 <small>₽</small></div>
+        <div class="per" id="perPro">в месяц</div>
+        <ul>
+          <li>10 устройств</li>
+          <li>Все 4200+ серверов</li>
+          <li>Безлимитный трафик</li>
+          <li>Kill Switch + Split Tunneling</li>
+          <li>P2P и стриминг</li>
+        </ul>
+        <button class="btn">Выбрать Pro</button>
+      </div>
+      <div class="plan reveal">
+        <div class="pname">Team</div>
+        <div class="pdesc">Для семьи или команды</div>
+        <div class="price" data-month="1490" data-year="596">1 490 <small>₽</small></div>
+        <div class="per" id="perTeam">в месяц</div>
+        <ul>
+          <li>25 устройств</li>
+          <li>Всё из Pro</li>
+          <li>Выделенный IP</li>
+          <li>Приоритетная поддержка</li>
+          <li>Админ-панель</li>
+        </ul>
+        <button class="btn ghost">Выбрать Team</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST -->
+<section>
+  <div class="wrap">
+    <div class="reveal" style="text-align:center">
+      <div class="eyebrow" style="justify-content:center">Доверие</div>
+      <h2 class="title" style="margin:0 auto">Проверено независимо</h2>
+    </div>
+    <div class="trust-logos reveal">
+      <div class="trust-logo">Cure53</div>
+      <div class="trust-logo">Deloitte</div>
+      <div class="trust-logo">Ookla</div>
+      <div class="trust-logo">PrivacyTools</div>
+      <div class="trust-logo">OpenSource</div>
+    </div>
+  </div>
+</section>
+
+<!-- REVIEWS -->
+<section>
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">Отзывы</div>
+      <h2 class="title">Что говорят пользователи</h2>
+    </div>
+    <div class="reviews-stack">
+      <div class="review">
+        <div class="stars">★★★★★</div>
+        <p>«Перешёл с другого VPN — разница в скорости огромная. WireGuard реально летает, стриминг без буферизации.»</p>
+        <div class="who">— Дмитрий, разработчик</div>
+      </div>
+      <div class="review">
+        <div class="stars">★★★★★</div>
+        <p>«Zero-logs с аудитом — то, что заставило меня остаться. Kill Switch сработал один раз и спас мой IP.»</p>
+        <div class="who">— Анна, журналист</div>
+      </div>
+      <div class="review">
+        <div class="stars">★★★★★</div>
+        <p>«Работает в Китае через Shadowsocks. Ни один другой сервис у меня не держался дольше недели.»</p>
+        <div class="who">— Марк, путешественник</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">FAQ</div>
+      <h2 class="title">Частые вопросы</h2>
+    </div>
+    <div class="faq">
+      <div class="q">
+        <button>Ведёте ли вы логи? <span class="plus">+</span></button>
+        <div class="a"><p>Нет. Политика zero-logs подтверждена независимым аудитом Cure53. Мы не храним IP, историю подключений или метаданные трафика.</p></div>
+      </div>
+      <div class="q">
+        <button>Насколько быстрый VPN? <span class="plus">+</span></button>
+        <div class="a"><p>На WireGuard средняя скорость 940 Mbps на ближних серверах. Это на 40% быстрее OpenVPN и достаточно для 4K-стриминга.</p></div>
+      </div>
+      <div class="q">
+        <button>Сколько устройств можно подключить? <span class="plus">+</span></button>
+        <div class="a"><p>Free — 1 устройство, Pro — 10, Team — 25. Один аккаунт работает на iOS, Android, Windows, macOS и Linux.</p></div>
+      </div>
+      <div class="q">
+        <button>Работает ли в Китае? <span class="plus">+</span></button>
+        <div class="a"><p>Да, через протокол Shadowsocks с обфускацией. Рекомендуем скачать приложение заранее — до въезда в страну.</p></div>
+      </div>
+      <div class="q">
+        <button>Есть ли возврат средств? <span class="plus">+</span></button>
+        <div class="a"><p>Да, 30 дней без вопросов. Если не подошло — напиши в поддержку, вернём полную стоимость.</p></div>
+      </div>
+      <div class="q">
+        <button>Какие способы оплаты? <span class="plus">+</span></button>
+        <div class="a"><p>Карты Visa/Mastercard, PayPal, криптовалюта (BTC, ETH, USDT). Крипта — анонимно, без привязки к личности.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="wrap">
+  <div class="cta-section reveal">
+    <canvas class="cta-canvas" id="ctaCanvas"></canvas>
+    <div class="cta-content">
+      <h2>Начни защищать свой трафик сегодня</h2>
+      <p>30 дней гарантии возврата. Без логов. Без компромиссов.</p>
+      <a href="#pricing" class="btn magnetic">Скачать бесплатно</a>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <div class="logo"><span class="mark">N</span>Nexus<span style="color:var(--cyan)">.</span></div>
+        <p>VPN с военным шифрованием, zero-logs политикой и серверами в 60+ странах. Приватность без компромиссов.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Продукт</h4>
+        <a href="#features">Возможности</a>
+        <a href="#servers">Серверы</a>
+        <a href="#pricing">Тарифы</a>
+        <a href="#">Скачать</a>
+      </div>
+      <div class="foot-col">
+        <h4>Компания</h4>
+        <a href="#">О нас</a>
+        <a href="#">Блог</a>
+        <a href="#">Статус</a>
+        <a href="#">Контакты</a>
+      </div>
+      <div class="foot-col">
+        <h4>Правовое</h4>
+        <a href="#">Политика конфиденциальности</a>
+        <a href="#">Условия</a>
+        <a href="#">No-logs политика</a>
+        <a href="#">Юрисдикция</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2025 Nexus VPN. Все права защищены.</span>
+      <span class="mono">no-logs · audited · jurisdiction: Panama</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  /* ========== CURSOR ========== */
+  const dot = document.getElementById('cursorDot');
+  const trail = document.getElementById('cursorTrail');
+  let mx=innerWidth/2,my=innerHeight/2, dx=mx,dy=my, tx=mx,ty=my;
+  addEventListener('pointermove', e => { mx=e.clientX; my=e.clientY; });
+  (function cursorLoop(){
+    dx += (mx-dx)*.3; dy += (my-dy)*.3;
+    dot.style.left=dx+'px'; dot.style.top=dy+'px';
+    tx += (mx-tx)*.12; ty += (my-ty)*.12;
+    trail.style.left=tx+'px'; trail.style.top=ty+'px';
+    requestAnimationFrame(cursorLoop);
+  })();
+  document.querySelectorAll('a,button,.card,.plan,.review,.stat,.filter,.trust-logo').forEach(el=>{
+    el.addEventListener('pointerenter',()=>dot.classList.add('big'));
+    el.addEventListener('pointerleave',()=>dot.classList.remove('big'));
+  });
+
+  /* ========== GLOW ========== */
+  const glow = document.getElementById('glow');
+  let gx=mx,gy=my,cx=gx,cy=gy;
+  (function glowLoop(){
+    cx += (mx-cx)*.1; cy += (my-cy)*.1;
+    glow.style.left=cx+'px'; glow.style.top=cy+'px';
+    requestAnimationFrame(glowLoop);
+  })();
+
+  /* ========== 3D GLOBE ========== */
+  const globeWrap = document.getElementById('globeWrap');
+  const globe = document.getElementById('globe');
+  const appMockup = document.getElementById('appMockup');
+  addEventListener('pointermove', e=>{
+    const rx=(e.clientY/innerHeight-.5)*-20;
+    const ry=(e.clientX/innerWidth-.5)*20;
+    globeWrap.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`;
+    if(appMockup) appMockup.style.transform=`translateZ(80px) rotateX(${rx*-.4}deg) rotateY(${ry*-.4}deg)`;
+  });
+
+  /* ========== SPOTLIGHT TEXT ========== */
+  const spot = document.getElementById('spotTitle');
+  spot.addEventListener('pointermove', e=>{
+    const r=spot.getBoundingClientRect();
+    spot.style.setProperty('--mx',((e.clientX-r.left)/r.width)*100+'%');
+    spot.style.setProperty('--my',((e.clientY-r.top)/r.height)*100+'%');
+  });
+
+  /* ========== TILT CARDS + CURSOR BORDER ========== */
+  document.querySelectorAll('.card,.plan,.review').forEach(el=>{
+    el.addEventListener('pointermove', e=>{
+      const r=el.getBoundingClientRect();
+      const px=(e.clientX-r.left)/r.width-.5;
+      const py=(e.clientY-r.top)/r.height-.5;
+      if(!el.closest('.reviews-stack')) el.style.transform=`perspective(900px) rotateX(${py*-8}deg) rotateY(${px*8}deg) translateY(-4px)`;
+      el.style.setProperty('--mx',((e.clientX-r.left)/r.width)*100+'%');
+      el.style.setProperty('--my',((e.clientY-r.top)/r.height)*100+'%');
+    });
+    el.addEventListener('pointerleave', ()=>{
+      if(!el.closest('.reviews-stack')) el.style.transform='';
+    });
+  });
+
+  /* ========== MAGNETIC ========== */
+  document.querySelectorAll('.magnetic').forEach(el=>{
+    el.addEventListener('pointermove', e=>{
+      const r=el.getBoundingClientRect();
+      const cx=r.left+r.width/2, cy=r.top+r.height/2;
+      el.style.transform=`translate(${(e.clientX-cx)*.3}px,${(e.clientY-cy)*.3}px)`;
+    });
+    el.addEventListener('pointerleave', ()=>el.style.transform='');
+  });
+
+  /* ========== HERO TITLE ========== */
+  const heroTitle = document.getElementById('heroTitle');
+  addEventListener('pointermove', e=>{
+    heroTitle.style.filter=`brightness(${1+(e.clientX/innerWidth-.5)*.15})`;
+  });
+
+  /* ========== CAROUSEL ========== */
+  const carousel = document.getElementById('carousel');
+  const protos = document.querySelectorAll('.proto');
+  const N = protos.length;
+  const radius = 340;
+  let angle = 0, baseSpeed = .15, speed = baseSpeed;
+  protos.forEach((p,i)=>{
+    const a = (i/N)*Math.PI*2;
+    p.style.transform=`rotateY(${a*(180/Math.PI)}deg) translateZ(${radius}px)`;
+  });
+  const stage = document.getElementById('carouselStage');
+  stage.addEventListener('pointermove', e=>{
+    const r=stage.getBoundingClientRect();
+    const px=(e.clientX-r.left)/r.width-.5;
+    const py=(e.clientY-r.top)/r.height-.5;
+    speed = baseSpeed + px*1.2;
+  });
+  stage.addEventListener('pointerleave', ()=>speed=baseSpeed);
+  (function spin(){
+    angle += speed;
+    carousel.style.transform=`translate(-50%,-50%) rotateY(${angle}deg)`;
+    requestAnimationFrame(spin);
+  })();
+
+  /* ========== MAP PARALLAX + TOOLTIP ========== */
+  const mapWrap = document.getElementById('mapWrap');
+  const map3d = document.getElementById('map3d');
+  const tooltip = document.getElementById('mapTooltip');
+  mapWrap.addEventListener('pointermove', e=>{
+    const r=mapWrap.getBoundingClientRect();
+    const px=(e.clientX-r.left)/r.width-.5;
+    const py=(e.clientY-r.top)/r.height-.5;
+    map3d.style.transform=`rotateX(${py*-6}deg) rotateY(${px*6}deg)`;
+  });
+  mapWrap.addEventListener('pointerleave', ()=>map3d.style.transform='');
+  document.querySelectorAll('.map-dot').forEach(d=>{
+    d.addEventListener('pointerenter', e=>{
+      const r=mapWrap.getBoundingClientRect();
+      const dr=d.getBoundingClientRect();
+      tooltip.innerHTML=`<div class="city">${d.dataset.city}</div><div class="meta">${d.dataset.ping} · load ${d.dataset.load}</div>`;
+      tooltip.style.left=(dr.left-r.left+20)+'px';
+      tooltip.style.top=(dr.top-r.top-20)+'px';
+      tooltip.classList.add('show');
+    });
+    d.addEventListener('pointerleave', ()=>tooltip.classList.remove('show'));
+  });
+
+  /* ========== FILTERS ========== */
+  document.querySelectorAll('.filter').forEach(f=>{
+    f.addEventListener('click', ()=>{
+      document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));
+      f.classList.add('active');
+    });
+  });
+
+  /* ========== GAUGE ========== */
+  const gaugeFill = document.getElementById('gaugeFill');
+  const needle = document.getElementById('needle');
+  const gaugeBox = document.getElementById('gaugeBox');
+  let gaugeDone = false;
+  const gaugeObs = new IntersectionObserver(es=>{
+    es.forEach(en=>{
+      if(en.isIntersecting && !gaugeDone){
+        gaugeDone=true;
+        const total = 251; // semicircle length approx
+        const pct = .94; // 940/1000
+        setTimeout(()=>{
+          gaugeFill.style.strokeDasharray = (total*pct)+' '+total;
+          needle.style.transform = 'rotate('+(-90 + 180*pct)+'deg)';
+        },200);
+      }
+    });
+  },{threshold:.4});
+  gaugeObs.observe(gaugeBox);
+  gaugeBox.addEventListener('pointermove', e=>{
+    const r=gaugeBox.getBoundingClientRect();
+    const px=(e.clientX-r.left)/r.width-.5;
+    document.getElementById('gauge').style.transform=`rotateY(${px*8}deg)`;
+  });
+  gaugeBox.addEventListener('pointerleave', ()=>{
+    document.getElementById('gauge').style.transform='';
+  });
+
+  /* ========== COUNT UP ========== */
+  document.querySelectorAll('[data-count]').forEach(el=>{
+    const target=parseFloat(el.dataset.count);
+    const obs=new IntersectionObserver(es=>{
+      es.forEach(en=>{
+        if(en.isIntersecting){
+          let cur=0;
+          const dur=1800, start=performance.now();
+          const suffix=el.querySelector('small')?el.querySelector('small').outerHTML:'';
+          (function tick(now){
+            const t=Math.min((now-start)/dur,1);
+            const eased=1-Math.pow(1-t,3);
+            cur=target*eased;
+            const disp = target>=100 ? Math.round(cur).toLocaleString('ru') : cur.toFixed(target%1?1:0);
+            el.innerHTML=disp+suffix;
+            if(t<1) requestAnimationFrame(tick);
+          })(start);
+          obs.unobserve(el);
+        }
+      });
+    },{threshold:.6});
+    obs.observe(el);
+  });
+
+  /* ========== PRICING TOGGLE ========== */
+  const toggle = document.getElementById('toggle');
+  const optMonth = document.getElementById('optMonth');
+  const optYear = document.getElementById('optYear');
+  const perPro = document.getElementById('perPro');
+  const perTeam = document.getElementById('perTeam');
+  let yearly = false;
+  function updatePrices(){
+    document.querySelectorAll('.plan .price').forEach(p=>{
+      const m=+p.dataset.month, y=+p.dataset.year;
+      const v = yearly ? y : m;
+      const fmt = v.toLocaleString('ru');
+      p.innerHTML = fmt + ' <small>₽</small>';
+      p.style.opacity=.4;
+      setTimeout(()=>p.style.opacity=1,120);
+    });
+    perPro.textContent = yearly ? 'в месяц · при оплате за год' : 'в месяц';
+    perTeam.textContent = yearly ? 'в месяц · при оплате за год' : 'в месяц';
+  }
+  toggle.addEventListener('click', ()=>{
+    yearly=!yearly;
+    toggle.classList.toggle('year',yearly);
+    optMonth.classList.toggle('active',!yearly);
+    optYear.classList.toggle('active',yearly);
+    updatePrices();
+  });
+  optMonth.addEventListener('click',()=>{ if(yearly){ toggle.click(); } });
+  optYear.addEventListener('click',()=>{ if(!yearly){ toggle.click(); } });
+
+  /* ========== HEADER ========== */
+  const header = document.getElementById('header');
+  addEventListener('scroll', ()=>header.classList.toggle('scrolled', scrollY>30), {passive:true});
+
+  /* ========== FAQ ========== */
+  document.querySelectorAll('.q button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const q=btn.parentElement;
+      const a=q.querySelector('.a');
+      const open=q.classList.toggle('open');
+      a.style.maxHeight = open ? a.scrollHeight+'px' : 0;
+    });
+  });
+
+  /* ========== REVEAL ========== */
+  const io = new IntersectionObserver(es=>{
+    es.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+  },{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+  /* ========== CTA CANVAS SHADER ========== */
+  const canvas = document.getElementById('ctaCanvas');
+  const ctx = canvas.getContext('2d');
+  let cw,ch, t=0;
+  function resizeCanvas(){
+    const r=canvas.parentElement.getBoundingClientRect();
+    cw=canvas.width=r.width; ch=canvas.height=r.height;
+  }
+  resizeCanvas();
+  addEventListener('resize',resizeCanvas);
+  (function drawCta(){
+    if(!cw) { requestAnimationFrame(drawCta); return; }
+    const grd = ctx.createLinearGradient(0,0,cw,ch);
+    grd.addColorStop(0,'#0B0D12'); grd.addColorStop(.5,'#10141d'); grd.addColorStop(1,'#0B0D12');
+    ctx.fillStyle=grd; ctx.fillRect(0,0,cw,ch);
+    t+=.008;
+    for(let i=0;i<3;i++){
+      ctx.beginPath();
+      const yBase = ch*(.3+i*.2) + Math.sin(t+i)*20;
+      ctx.moveTo(0,yBase);
+      for(let x=0;x<=cw;x+=20){
+        const y = yBase + Math.sin(x*.008 + t*2 + i)*30;
+        ctx.lineTo(x,y);
+      }
+      ctx.strokeStyle = `rgba(${i%2?108:61}, ${i%2?123:220}, ${i%2?255:196}, ${.12+i*.04})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    requestAnimationFrame(drawCta);
+  })();
+</script>
+</body>
+</html>
